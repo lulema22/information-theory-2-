@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Кодирование методом Шеннона–Фано</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d8dee9;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --danger: #dc2626;
+      --ok: #15803d;
+      --soft: #eef2ff;
+      --soft2: #f8fafc;
+      --shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      padding: 34px 24px 24px;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white;
+    }
+
+    header .wrap, main {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      letter-spacing: -0.03em;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 17px;
+    }
+
+    .subtitle {
+      max-width: 860px;
+      margin: 0;
+      opacity: 0.92;
+      font-size: 16px;
+    }
+
+    main { padding: 24px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 0.9fr) minmax(420px, 1.1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    th, td {
+      padding: 10px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+      font-size: 14px;
+    }
+
+    th {
+      background: var(--soft2);
+      color: #374151;
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+      background: white;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    input:focus, textarea:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.22);
+      border-color: var(--accent);
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 0;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.12s ease, background 0.12s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover { background: var(--accent-dark); }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .btn-light {
+      background: var(--soft);
+      color: #1e3a8a;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      padding: 8px 10px;
+    }
+
+    .status {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--soft2);
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .status.error {
+      color: #991b1b;
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .status.ok {
+      color: #14532d;
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 12px;
+      margin: 0 0 18px;
+    }
+
+    .metric {
+      background: var(--soft2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .metric .label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .metric .value {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: #1e3a8a;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hidden { display: none; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .keyboard {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--soft2);
+      margin: 8px 0 12px;
+    }
+
+    .key-btn {
+      min-width: 54px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: white;
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: 0 5px 12px rgba(15, 23, 42, 0.06);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 800;
+    }
+
+    .key-btn:hover {
+      background: var(--soft);
+      color: #1e3a8a;
+    }
+
+    .word-preview {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: white;
+      margin-bottom: 12px;
+    }
+
+    .word-preview-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .word-value {
+      min-height: 28px;
+      overflow-wrap: anywhere;
+      font-size: 18px;
+    }
+
+    footer {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px 28px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 980px) {
+      .grid, .two-col { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      h1 { font-size: 26px; }
+      main, header { padding-left: 14px; padding-right: 14px; }
+      .metrics { grid-template-columns: 1fr; }
+      th, td { font-size: 13px; padding: 8px 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Кодирование методом Шеннона–Фано</h1>
+      <p class="subtitle">
+        Веб-приложение принимает алфавит и вероятности появления символов, сортирует символы по убыванию вероятностей,
+        рекурсивно делит множество на две группы с близкими суммами вероятностей и строит префиксный двоичный код.
+      </p>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card">
+        <h2>Входные данные</h2>
+        <p class="hint">
+          Вероятности можно вводить как доли, например <b>0.3</b>, или как проценты, например <b>30</b>.
+          Если сумма не равна 1, программа может нормировать значения автоматически.
+        </p>
+
+        <table id="inputTable" aria-label="Таблица входных символов и вероятностей">
+          <thead>
+            <tr>
+              <th style="width: 42%">Символ</th>
+              <th style="width: 42%">Вероятность</th>
+              <th style="width: 16%">Удалить</th>
+            </tr>
+          </thead>
+          <tbody id="inputBody"></tbody>
+        </table>
+
+        <div class="row-actions">
+          <button class="btn-secondary" id="addRowBtn">+ Добавить строку</button>
+          <button class="btn-light" id="loadExampleBtn">Пример из лекции</button>
+          <button class="btn-light" id="clearBtn">Сбросить все</button>
+        </div>
+
+        <h3>Быстрый ввод списком</h3>
+        <p class="hint">Формат: один символ и вероятность в строке. Разделитель — пробел, запятая, точка с запятой или двоеточие.</p>
+        <textarea id="bulkInput" placeholder="A 0.3&#10;B 0.2&#10;C 0.15"></textarea>
+        <div class="row-actions">
+          <button class="btn-secondary" id="applyBulkBtn">Загрузить из текста</button>
+          <button class="btn-primary" id="calculateBtn">Построить код</button>
+        </div>
+
+        <div id="status" class="status hidden"></div>
+      </section>
+
+      <section class="card">
+        <h2>Результат</h2>
+        <div id="emptyResult" class="status">
+          Нажмите «Построить код», чтобы получить таблицу кодовых обозначений.
+        </div>
+
+        <div id="resultBlock" class="hidden">
+          <div class="metrics">
+            <div class="metric">
+              <div class="label">Сумма вероятностей</div>
+              <div class="value" id="sumProb">—</div>
+            </div>
+            <div class="metric">
+              <div class="label">Энтропия H</div>
+              <div class="value" id="entropy">—</div>
+            </div>
+            <div class="metric">
+              <div class="label">Средняя длина L</div>
+              <div class="value" id="avgLength">—</div>
+            </div>
+            <div class="metric">
+              <div class="label">Избыточность L − H</div>
+              <div class="value" id="redundancy">—</div>
+            </div>
+          </div>
+
+          <table aria-label="Таблица построенных кодов">
+            <thead>
+              <tr>
+                <th>№</th>
+                <th>Символ</th>
+                <th>p</th>
+                <th>Код</th>
+                <th>Длина</th>
+                <th>p · l</th>
+              </tr>
+            </thead>
+            <tbody id="resultBody"></tbody>
+          </table>
+
+          <div class="row-actions">
+            <button class="btn-secondary" id="copyBtn">Скопировать таблицу</button>
+          </div>
+
+          <h3>Проверка свойства префиксности</h3>
+          <div id="prefixCheck" class="status"></div>
+<h3>Виртуальная клавиатура текущего алфавита</h3>
+          <p class="hint">
+            После построения кода можно нажимать на символы алфавита как на клавиатуре. Составленное слово автоматически кодируется текущими кодовыми обозначениями.
+          </p>
+          <div id="keyboard" class="keyboard"></div>
+          <div class="word-preview">
+            <div class="word-preview-label">Составленное слово</div>
+            <div id="wordPreview" class="code word-value">—</div>
+          </div>
+          <textarea id="keyboardEncodedOutput" readonly placeholder="Здесь появится код слова, набранного на клавиатуре"></textarea>
+          <div class="row-actions">
+            <button class="btn-secondary" id="keyboardBackspaceBtn">Стереть последний символ</button>
+            <button class="btn-secondary" id="keyboardClearBtn">Очистить слово</button>
+            <button class="btn-secondary" id="keyboardCopyBtn">Скопировать код слова</button>
+          </div>
+</div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    Метод Шеннона–Фано может давать разные допустимые коды при равных вероятностях или равных вариантах разбиения.
+    Главное требование: итоговый код должен быть префиксным, чтобы сообщение можно было однозначно декодировать.
+  </footer>
+
+  <script>
+    const defaultRows = [
+      { symbol: "a", probability: 0.30 },
+      { symbol: "b", probability: 0.20 },
+      { symbol: "c", probability: 0.15 },
+      { symbol: "d", probability: 0.10 },
+      { symbol: "e", probability: 0.10 },
+      { symbol: "f", probability: 0.05 },
+      { symbol: "g", probability: 0.05 },
+      { symbol: "h", probability: 0.03 },
+      { symbol: "i", probability: 0.02 }
+    ];
+
+    let rows = structuredClone(defaultRows);
+    let lastResult = [];
+    let lastTrace = [];
+    let composedSymbols = [];
+
+    const inputBody = document.getElementById("inputBody");
+    const resultBody = document.getElementById("resultBody");
+    const statusBox = document.getElementById("status");
+    const resultBlock = document.getElementById("resultBlock");
+    const emptyResult = document.getElementById("emptyResult");
+
+    function formatNumber(value, digits = 4) {
+      if (!Number.isFinite(value)) return "—";
+      return Number(value.toFixed(digits)).toString();
+    }
+
+    function showStatus(message, type = "ok") {
+      statusBox.textContent = message;
+      statusBox.className = `status ${type}`;
+      statusBox.classList.remove("hidden");
+    }
+
+    function hideStatus() {
+      statusBox.classList.add("hidden");
+    }
+
+    function renderInputTable() {
+      inputBody.innerHTML = "";
+      rows.forEach((row, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input aria-label="Символ" value="${escapeHtml(row.symbol)}" data-field="symbol" data-index="${index}" /></td>
+          <td><input aria-label="Вероятность" value="${escapeHtml(String(row.probability))}" data-field="probability" data-index="${index}" /></td>
+          <td><button class="btn-danger" data-action="delete" data-index="${index}">×</button></td>
+        `;
+        inputBody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function syncRowsFromTable() {
+      const inputs = inputBody.querySelectorAll("input");
+      inputs.forEach((input) => {
+        const index = Number(input.dataset.index);
+        const field = input.dataset.field;
+        rows[index][field] = input.value.trim();
+      });
+    }
+
+    function parseProbability(raw) {
+      const value = Number(String(raw).replace(",", "."));
+      if (!Number.isFinite(value)) return NaN;
+      return value;
+    }
+
+    function validateAndPrepareRows() {
+      syncRowsFromTable();
+
+      const prepared = rows.map((row, index) => ({
+        symbol: String(row.symbol).trim(),
+        probability: parseProbability(row.probability),
+        originalIndex: index
+      }));
+
+      if (prepared.length < 2) {
+        throw new Error("Для построения кода нужно минимум два символа.");
+      }
+
+      const emptySymbols = prepared.filter((item) => item.symbol.length === 0);
+      if (emptySymbols.length > 0) {
+        throw new Error("В таблице есть пустые символы. Заполните их или удалите строки.");
+      }
+
+      const duplicate = findDuplicate(prepared.map((item) => item.symbol));
+      if (duplicate !== null) {
+        throw new Error(`Символ «${duplicate}» повторяется. Каждый символ должен быть уникальным.`);
+      }
+
+      const badProbabilities = prepared.filter((item) => !Number.isFinite(item.probability) || item.probability <= 0);
+      if (badProbabilities.length > 0) {
+        throw new Error("Все вероятности должны быть положительными числами.");
+      }
+
+      const sumRaw = prepared.reduce((sum, item) => sum + item.probability, 0);
+      if (sumRaw <= 0) {
+        throw new Error("Сумма вероятностей должна быть больше нуля.");
+      }
+
+      let normalized = false;
+      let probabilities = prepared.map((item) => item.probability);
+
+      if (sumRaw > 1.000001 && Math.abs(sumRaw - 100) < 0.000001) {
+        probabilities = probabilities.map((p) => p / 100);
+        normalized = true;
+      } else if (Math.abs(sumRaw - 1) > 0.000001) {
+        probabilities = probabilities.map((p) => p / sumRaw);
+        normalized = true;
+      }
+
+      const result = prepared.map((item, index) => ({
+        ...item,
+        probability: probabilities[index],
+        code: ""
+      }));
+
+      return { prepared: result, sumRaw, normalized };
+    }
+
+    function findDuplicate(values) {
+      const seen = new Set();
+      for (const value of values) {
+        if (seen.has(value)) return value;
+        seen.add(value);
+      }
+      return null;
+    }
+
+    function shannonFano(inputItems) {
+      const items = inputItems
+        .map((item) => ({ ...item, code: "" }))
+        .sort((a, b) => {
+          if (b.probability !== a.probability) return b.probability - a.probability;
+          return a.originalIndex - b.originalIndex;
+        });
+
+      const trace = [];
+
+      function splitGroup(start, end, depth) {
+        if (start === end) {
+          if (items[start].code === "") items[start].code = "0";
+          return;
+        }
+
+        const total = sumProb(items, start, end);
+        let bestIndex = start;
+        let bestDiff = Infinity;
+        let leftSum = 0;
+
+        for (let i = start; i < end; i++) {
+          leftSum += items[i].probability;
+          const rightSum = total - leftSum;
+          const diff = Math.abs(leftSum - rightSum);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIndex = i;
+          }
+        }
+
+        const left = items.slice(start, bestIndex + 1);
+        const right = items.slice(bestIndex + 1, end + 1);
+        const leftTotal = left.reduce((s, item) => s + item.probability, 0);
+        const rightTotal = right.reduce((s, item) => s + item.probability, 0);
+
+        trace.push({
+          depth,
+          prefixBefore: items[start].code,
+          left: left.map((item) => item.symbol),
+          right: right.map((item) => item.symbol),
+          leftTotal,
+          rightTotal
+        });
+
+        for (let i = start; i <= bestIndex; i++) items[i].code += "1";
+        for (let i = bestIndex + 1; i <= end; i++) items[i].code += "0";
+
+        splitGroup(start, bestIndex, depth + 1);
+        splitGroup(bestIndex + 1, end, depth + 1);
+      }
+
+      splitGroup(0, items.length - 1, 0);
+      return { items, trace };
+    }
+
+    function sumProb(items, start, end) {
+      let sum = 0;
+      for (let i = start; i <= end; i++) sum += items[i].probability;
+      return sum;
+    }
+
+    function calculateEntropy(items) {
+      return items.reduce((sum, item) => sum - item.probability * Math.log2(item.probability), 0);
+    }
+
+    function calculateAverageLength(items) {
+      return items.reduce((sum, item) => sum + item.probability * item.code.length, 0);
+    }
+
+    function isPrefixFree(items) {
+      const codes = items.map((item) => item.code);
+      for (let i = 0; i < codes.length; i++) {
+        for (let j = 0; j < codes.length; j++) {
+          if (i === j) continue;
+          if (codes[j].startsWith(codes[i])) {
+            return { ok: false, first: codes[i], second: codes[j] };
+          }
+        }
+      }
+      return { ok: true };
+    }
+
+    function renderResult(items, trace, sumRaw, normalized) {
+      lastResult = items;
+      lastTrace = trace;
+
+      emptyResult.classList.add("hidden");
+      resultBlock.classList.remove("hidden");
+      resultBody.innerHTML = "";
+
+      const entropy = calculateEntropy(items);
+      const avgLength = calculateAverageLength(items);
+      const redundancy = avgLength - entropy;
+      const sumProb = items.reduce((sum, item) => sum + item.probability, 0);
+
+      document.getElementById("sumProb").textContent = formatNumber(sumProb, 6);
+      document.getElementById("entropy").textContent = `${formatNumber(entropy, 4)} бит`;
+      document.getElementById("avgLength").textContent = `${formatNumber(avgLength, 4)} бит`;
+      document.getElementById("redundancy").textContent = `${formatNumber(redundancy, 4)} бит`;
+
+      items.forEach((item, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+          <td><span class="pill">${escapeHtml(item.symbol)}</span></td>
+          <td>${formatNumber(item.probability, 6)}</td>
+          <td class="code">${escapeHtml(item.code)}</td>
+          <td>${item.code.length}</td>
+          <td>${formatNumber(item.probability * item.code.length, 6)}</td>
+        `;
+        resultBody.appendChild(tr);
+      });
+
+      const prefix = isPrefixFree(items);
+      const prefixBox = document.getElementById("prefixCheck");
+      if (prefix.ok) {
+        prefixBox.className = "status ok";
+        prefixBox.textContent = "Проверка пройдена: ни одно кодовое слово не является префиксом другого кодового слова.";
+      } else {
+        prefixBox.className = "status error";
+        prefixBox.textContent = `Ошибка: код ${prefix.first} является префиксом кода ${prefix.second}.`;
+      }
+
+      composedSymbols = [];
+      renderVirtualKeyboard(items);
+      updateComposedWord();
+
+      const message = normalized
+        ? `Код построен. Исходная сумма вероятностей была ${formatNumber(sumRaw, 6)}, поэтому значения нормированы.`
+        : "Код построен. Сумма вероятностей равна 1.";
+      showStatus(message, "ok");
+    }
+    function renderVirtualKeyboard(items) {
+      const keyboard = document.getElementById("keyboard");
+      if (!keyboard) return;
+      keyboard.innerHTML = "";
+
+      items.forEach((item) => {
+        const button = document.createElement("button");
+        button.className = "key-btn";
+        button.type = "button";
+        button.dataset.symbol = item.symbol;
+        button.title = `Символ: ${item.symbol}, код: ${item.code}`;
+        button.textContent = item.symbol;
+        keyboard.appendChild(button);
+      });
+    }
+
+    function updateComposedWord() {
+      const preview = document.getElementById("wordPreview");
+      const output = document.getElementById("keyboardEncodedOutput");
+      if (!preview || !output) return;
+
+      if (composedSymbols.length === 0) {
+        preview.textContent = "—";
+        output.value = "";
+        return;
+      }
+
+      const codeMap = new Map(lastResult.map((item) => [item.symbol, item.code]));
+      preview.textContent = composedSymbols.join("");
+      output.value = composedSymbols.map((symbol) => codeMap.get(symbol)).join("");
+    }
+
+    function clearComposedWord() {
+      composedSymbols = [];
+      updateComposedWord();
+    }
+
+    function copyKeyboardCode() {
+      const output = document.getElementById("keyboardEncodedOutput");
+      if (!output || output.value.length === 0) {
+        showStatus("Сначала составьте слово на виртуальной клавиатуре.", "error");
+        return;
+      }
+
+      navigator.clipboard.writeText(output.value)
+        .then(() => showStatus("Код составленного слова скопирован в буфер обмена.", "ok"))
+        .catch(() => showStatus("Не удалось скопировать код. Возможно, браузер запретил доступ к буферу обмена.", "error"));
+    }
+
+    function calculate() {
+      try {
+        const { prepared, sumRaw, normalized } = validateAndPrepareRows();
+        const { items, trace } = shannonFano(prepared);
+        renderResult(items, trace, sumRaw, normalized);
+      } catch (error) {
+        showStatus(error.message, "error");
+      }
+    }
+
+    function parseBulkInput(text) {
+      const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        throw new Error("Список пустой. Введите хотя бы две строки.");
+      }
+
+      const parsed = lines.map((line) => {
+        const parts = line.split(/[,:;\s]+/).filter(Boolean);
+        if (parts.length < 2) {
+          throw new Error(`Не удалось разобрать строку: ${line}`);
+        }
+        const probability = parts[parts.length - 1];
+        const symbol = parts.slice(0, -1).join(" ");
+        return { symbol, probability };
+      });
+
+      rows = parsed;
+      renderInputTable();
+      showStatus("Данные загружены из текстового поля.", "ok");
+    }
+    function copyResultTable() {
+      if (lastResult.length === 0) return;
+      const lines = ["symbol,probability,code,length,p_times_length"];
+      lastResult.forEach((item) => {
+        lines.push(`${item.symbol},${item.probability},${item.code},${item.code.length},${item.probability * item.code.length}`);
+      });
+      navigator.clipboard.writeText(lines.join("\n"))
+        .then(() => showStatus("Таблица скопирована в буфер обмена в CSV-формате.", "ok"))
+        .catch(() => showStatus("Не удалось скопировать таблицу. Возможно, браузер запретил доступ к буферу обмена.", "error"));
+    }
+
+    inputBody.addEventListener("input", (event) => {
+      const target = event.target;
+      if (target.matches("input")) {
+        const index = Number(target.dataset.index);
+        const field = target.dataset.field;
+        rows[index][field] = target.value;
+      }
+    });
+
+    inputBody.addEventListener("click", (event) => {
+      const target = event.target;
+      if (target.dataset.action === "delete") {
+        const index = Number(target.dataset.index);
+        rows.splice(index, 1);
+        renderInputTable();
+      }
+    });
+
+    document.getElementById("addRowBtn").addEventListener("click", () => {
+      rows.push({ symbol: "", probability: "" });
+      renderInputTable();
+    });
+
+    document.getElementById("loadExampleBtn").addEventListener("click", () => {
+      rows = structuredClone(defaultRows);
+      renderInputTable();
+      hideStatus();
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      rows = [
+        { symbol: "", probability: "" },
+        { symbol: "", probability: "" }
+      ];
+      renderInputTable();
+      resultBlock.classList.add("hidden");
+      emptyResult.classList.remove("hidden");
+      lastResult = [];
+      composedSymbols = [];
+      hideStatus();
+    });
+
+    document.getElementById("applyBulkBtn").addEventListener("click", () => {
+      try {
+        parseBulkInput(document.getElementById("bulkInput").value);
+      } catch (error) {
+        showStatus(error.message, "error");
+      }
+    });
+
+    document.getElementById("calculateBtn").addEventListener("click", calculate);
+    document.getElementById("copyBtn").addEventListener("click", copyResultTable);
+
+    document.getElementById("keyboard").addEventListener("click", (event) => {
+      const target = event.target;
+      if (target.matches("button[data-symbol]")) {
+        composedSymbols.push(target.dataset.symbol);
+        updateComposedWord();
+      }
+    });
+
+    document.getElementById("keyboardBackspaceBtn").addEventListener("click", () => {
+      composedSymbols.pop();
+      updateComposedWord();
+    });
+
+    document.getElementById("keyboardClearBtn").addEventListener("click", clearComposedWord);
+    document.getElementById("keyboardCopyBtn").addEventListener("click", copyKeyboardCode);
+
+    renderInputTable();
+  </script>
+</body>
+</html>
